@@ -92,7 +92,8 @@
 </head>
 <body>
 
-    <div id="meta-celebration">🚀 META DE 1 MILHÃO ATINGIDA! 🚀</div>
+    <div id="meta-celebration" title="Clique para ouvir o tema da vitória">🚀 META DE 1 MILHÃO ATINGIDA! 🚀</div>
+    <div id="som-meta-aviso" style="position:absolute;bottom:10px;right:12px;z-index:100;background:rgba(13,17,23,.9);border:1px solid rgba(255,255,255,.25);color:#c9d1d9;font:700 12px Inter,sans-serif;padding:8px 12px;border-radius:8px;cursor:pointer">🔊 Toque para ativar o som da meta</div>
 
     <div class="dashboard">
         <header class="header">
@@ -320,8 +321,59 @@ firebase.auth().onAuthStateChanged(function () {
     return lista;
   }
 
+  // ----- Som da meta: tema da vitória (Senna) sintetizado, 1 vez ao bater 1 milhão no dia -----
+  let audioCtx = null, diaAnterior = null;
+  const avisoSom = document.getElementById("som-meta-aviso");
+  function ativarSom() {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      if (audioCtx.state === "running" && avisoSom) avisoSom.style.display = "none";
+    } catch (e) {}
+  }
+  if (avisoSom) avisoSom.addEventListener("click", ativarSom);
+  document.addEventListener("pointerdown", ativarSom);
+  function tocarTemaVitoria() {
+    ativarSom();
+    if (!audioCtx) return;
+    // melodia do tema da vitória: [frequência, início(s), duração(s)]
+    const N = { G4:392, A4:440, B4:493.88, C5:523.25, D5:587.33, E5:659.25, F5:698.46, G5:783.99, A5:880, C6:1046.5 };
+    const melodia = [
+      [N.C5,0,.22],[N.E5,.25,.22],[N.G5,.5,.22],[N.C6,.75,.55],
+      [N.B4,1.45,.22],[N.D5,1.7,.22],[N.G5,1.95,.55],
+      [N.A4,2.65,.22],[N.C5,2.9,.22],[N.F5,3.15,.55],
+      [N.G4,3.85,.22],[N.B4,4.1,.22],[N.D5,4.35,.22],[N.G5,4.6,.8],
+      [N.C5,5.6,.22],[N.E5,5.85,.22],[N.G5,6.1,.22],[N.C6,6.35,1.1]
+    ];
+    const t0 = audioCtx.currentTime + .05;
+    melodia.forEach(([f, ini, dur]) => {
+      [f, f / 2].forEach((freq, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = i ? "triangle" : "sawtooth"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0, t0 + ini);
+        g.gain.linearRampToValueAtTime(i ? .10 : .16, t0 + ini + .03);
+        g.gain.setValueAtTime(i ? .10 : .16, t0 + ini + dur - .05);
+        g.gain.linearRampToValueAtTime(0, t0 + ini + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(t0 + ini); o.stop(t0 + ini + dur + .05);
+      });
+    });
+  }
+  const celebEl = document.getElementById("meta-celebration");
+  if (celebEl) { celebEl.style.cursor = "pointer"; celebEl.addEventListener("click", tocarTemaVitoria); }
+
   function pintar() {
     const a = ativos.reduce((s, x) => s + (+x.valor || 0), 0), dia = rDia + a;
+    // cruzou 1 milhão agora (não estava acima antes): toca 1 vez no dia
+    if (diaAnterior !== null && diaAnterior < 1000000 && dia >= 1000000) {
+      let jaTocou = false;
+      try { jaTocou = localStorage.getItem("cd84-som-meta-" + diaAtual) === "1"; } catch (e) {}
+      if (!jaTocou) {
+        tocarTemaVitoria();
+        try { localStorage.setItem("cd84-som-meta-" + diaAtual, "1"); } catch (e) {}
+      }
+    }
+    diaAnterior = dia;
     updateRing("bDia", "pDia", "vDia", (dia / 809524) * 100, BRL(dia));
     updateRing("bMes", "pMes", "vMes", (rMes / 17000000) * 100, BRL(rMes));
     document.getElementById("meta-celebration").style.display = dia >= 1000000 ? "block" : "none";
