@@ -1,0 +1,49 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>CD84 Painel do Dia TV</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>body{margin:0;background:#071228;color:#fff;font-family:Arial;height:100vh;overflow:hidden;padding:18px;box-sizing:border-box}
+h1{margin:0 0 14px;font-size:34px}.cards{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.card{background:#0a2a5e;border:1px solid #155e9c;border-radius:14px;padding:18px;font-size:20px}.card b{font-size:52px;display:block}
+.grid{display:grid;grid-template-columns:1fr 360px;gap:16px;margin-top:16px}.mapa{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.doca{border:1px dashed #33507e;border-radius:12px;padding:20px;text-align:center;font-size:20px}.ocupada{border:1px solid #22c55e;background:#052e16}
+.side{background:#0a2a5e;border:1px solid #155e9c;border-radius:14px;padding:18px;font-size:22px;margin-bottom:14px}.side b{font-size:30px}</style></head>
+<body><h1>CD84 — PAINEL DO DIA <small id="hora"></small></h1>
+<div class="cards"><div class="card">AGUARDANDO<b id="ag">-</b></div><div class="card">EM DOCA<b id="dc">-</b></div>
+<div class="card">EM VIAGEM HOJE<b id="vg">-</b></div><div class="card">DOCAS LIVRES<b id="lv">-</b></div></div>
+<div class="grid"><div><h2>MAPA DE DOCAS</h2><div class="mapa" id="mapa"></div></div>
+<div><div class="side">CARGAS DO DIA<div id="cargas">-</div></div>
+<div class="side">FATURAMENTO<div id="fat">-</div></div>
+<div class="side">FRETE<div id="frete">-</div></div></div></div>
+<script>const firebaseConfig = {
+        apiKey: "AIzaSyCDv9K7VtXwe81eAzQteQb83IYkebPasgE",
+        authDomain: "expedicao-antifraud.firebaseapp.com",
+        projectId: "expedicao-antifraud",
+        storageBucket: "expedicao-antifraud.firebasestorage.app",
+        messagingSenderId: "683256630906",
+        appId: "1:683256630906:web:688866abf7f2d00e6eb5c3"
+    };
+firebase.initializeApp(firebaseConfig);var db=firebase.firestore();
+function brl(v){return 'R$ '+(+v||0).toLocaleString('pt-BR',{minimumFractionDigits:2})}
+function desenha(){
+ document.getElementById('hora').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ var hoje=new Date();hoje.setHours(0,0,0,0);
+ db.collection('fila_patio').where('status','in',['Aguardando','Em Doca','Em Viagem']).get().then(function(f){
+  var ag=0,dc=[],vg=0;
+  f.docs.forEach(function(d){var v=d.data();if(v.status==='Aguardando'){ag++;if(v.viagemRapidaAtiva&&v.vrDoca)dc.push({placa:v.placa,doca:v.vrDoca,filial:v.vrFilial,vr:1})}
+   else if(v.status==='Em Doca')dc.push(v);else if(v.timestampSaida>=hoje.getTime())vg++});
+  document.getElementById('ag').textContent=ag;document.getElementById('dc').textContent=dc.length;
+  document.getElementById('vg').textContent=vg;
+  var ocupadas={};dc.forEach(function(v){var n=parseInt(String(v.doca||'').replace(/\D/g,''),10);if(n)ocupadas[n]=v});
+  document.getElementById('lv').textContent=8-Object.keys(ocupadas).length;
+  var h='';for(var i=1;i<=8;i++){var v=ocupadas[i];
+   h+='<div class="doca'+(v?' ocupada':'')+'">Doca '+i+'<br>'+(v?'<b>'+v.placa+'</b><br><small>'+(v.filial||'')+(v.vr?' ⚡':'')+'</small>':'LIVRE')+'</div>'}
+  document.getElementById('mapa').innerHTML=h;
+ });
+ db.collection('docas_carregamentos').get().then(function(c){
+  var total=0,prontas=0;c.docs.forEach(function(d){var x=d.data();if(x.filial){total+=+x.valor||0;prontas++}});
+  document.getElementById('cargas').innerHTML=prontas+' cargas';
+  document.getElementById('fat').innerHTML='<b>'+brl(total)+'</b>';
+ });
+}
+desenha();setInterval(desenha,15000);
+</script></body></html>
