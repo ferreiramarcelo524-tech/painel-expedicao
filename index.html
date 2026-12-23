@@ -410,7 +410,7 @@ firebase.auth().onAuthStateChanged(function () {
 <style>#tv-alterna{position:fixed;inset:0;z-index:9998;background:#020617;display:none}
 #tv-alterna iframe{width:100%;height:100%;border:0}
 #tv-barra{position:fixed;bottom:0;left:0;height:5px;background:#22c55e;z-index:100000;width:0;pointer-events:none}</style>
-<div id="tv-alterna"><iframe id="tv-frame" src="https://ferreiramarcelo524-tech.github.io/fila-portaria/painel.html?tv=1&v=1798036696"></iframe></div>
+<div id="tv-alterna"><iframe id="tv-frame" data-src="https://ferreiramarcelo524-tech.github.io/fila-portaria/painel.html?tv=1&v=1798037258"></iframe></div>
 <div id="tv-barra"></div>
 <script>(function(){
 var TEMPO=30000,noDia=false;
@@ -418,7 +418,7 @@ var caixa=document.getElementById('tv-alterna'),barra=document.getElementById('t
 function ciclo(){
   barra.style.transition='none';barra.style.width='0';
   requestAnimationFrame(function(){barra.style.transition='width '+TEMPO+'ms linear';barra.style.width='100%'});
-  setTimeout(function(){noDia=!noDia;caixa.style.display=noDia?'block':'none';ciclo()},TEMPO);
+  setTimeout(function(){noDia=!noDia;var f=document.getElementById('tv-frame');if(noDia){f.src=f.dataset.src}else{f.src='about:blank'}caixa.style.display=noDia?'block':'none';ciclo()},TEMPO);
 }
 ciclo();
 })();</script>
