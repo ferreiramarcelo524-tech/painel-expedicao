@@ -392,7 +392,7 @@ firebase.auth().onAuthStateChanged(function () {
     cols[cols.length - 1].setAttribute("width", Math.max(90, Math.min(w, Math.floor(tabela.clientWidth * 0.55))));
   }
   db.collection("docas_carregamentos").onSnapshot(s => { ativos = s.docs.map(d => d.data()).sort((a, b) => (a.ordem || 0) - (b.ordem || 0)); pintar(); });
-  db.collection("fila_patio").where("status", "==", "Em Doca").onSnapshot(s => { emDoca = s.docs.map(d => d.data()).filter(v => v.placa); pintar(); });
+  db.collection("fila_patio").where("status", "in", ["Em Doca", "Aguardando"]).onSnapshot(s => { emDoca = s.docs.map(d => d.data()).filter(v => v.placa && (v.status === "Em Doca" || (v.viagemRapidaAtiva && v.vrDoca))).map(v => v.viagemRapidaAtiva ? Object.assign({}, v, { filial: v.vrFilial || v.filial }) : v); pintar(); });
   db.collection("docas_tipos").onSnapshot(s => { cores = {}; s.forEach(d => cores[String(d.data().nome).toUpperCase()] = d.data().cor); pintar(); });
   db.doc("docas_resumo/dia_" + diaAtual).onSnapshot(d => { rDia = d.exists ? d.data().total || 0 : 0; pintar(); });
   db.doc("docas_resumo/mes_" + diaAtual.slice(0, 7)).onSnapshot(d => { rMes = d.exists ? d.data().total || 0 : 0; pintar(); });
